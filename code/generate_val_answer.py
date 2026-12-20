@@ -52,7 +52,8 @@ def get_dpo_data(cluster_path, cluster_key, config_path, seed=42):
     all_dataset_name = {it["id"].split("_")[0] for it in data}
     all_dataset_name_to_max_tokens = {}
     for dataset_name in all_dataset_name:
-        max_tokens = max(2048, dataset_config[dataset_name].get("max_tokens", 2048))
+        raw_max_tokens = dataset_config[dataset_name].get("max_tokens", dataset_config[dataset_name].get("max_output_len", 2048))
+        max_tokens = max(2048, raw_max_tokens if raw_max_tokens is not None else 2048)
         all_dataset_name_to_max_tokens[dataset_name] = max_tokens
     all_questions = {}
     for dataset_name in all_dataset_name:

@@ -30,6 +30,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 deepspeed --master_port=$port_addr --num_gpus=${NUM
     --model_name_or_path $model_path \
     --output_dir $output_path \
     --max_length 12000 \
+    --max_prompt_length 8192 \
     --loss_type sigmoid sft \
     --loss_weights $sigmoid_weight $sft_weight \
     --beta $BETA \

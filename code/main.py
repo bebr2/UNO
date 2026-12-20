@@ -100,8 +100,8 @@ if __name__ == "__main__":
     if args.copy_root_path:
         subprocess.run(f"cp {os.path.join(HOME_PATH, args.copy_root_path, DATA_TYPE, f'{args.train_data_file_name}.json')} {train_file_path}", shell=True, check=True)
     elif not os.path.exists(train_file_path):
-        subprocess.run(f"python generate_rules.py --model {args.model} --output_root_path {args.output_root_path} --data_type {args.data_type} --dir_name {args.rules_dir_name}", shell=True, check=True)
-        subprocess.run(f"python revise_answer_multiple.py --model {args.model} --output_root_path {args.output_root_path} --data_type {args.data_type} --rules_dir_name {args.rules_dir_name} --output_dir_name {args.revised_answers_dir_name} --generate_num {args.revised_answers_generate_num} --revise_type {args.revise_type}", shell=True, check=True)
+        subprocess.run(f"python generate_rules.py --model {args.model} --output_root_path {args.output_root_path} --data_type {args.data_type} --dir_name {args.rules_dir_name} --config_path {args.config_path}", shell=True, check=True)
+        subprocess.run(f"python revise_answer_multiple.py --model {args.model} --output_root_path {args.output_root_path} --data_type {args.data_type} --rules_dir_name {args.rules_dir_name} --output_dir_name {args.revised_answers_dir_name} --generate_num {args.revised_answers_generate_num} --revise_type {args.revise_type} --config_path {args.config_path}", shell=True, check=True)
         subprocess.run(f"python judge.py --model {args.model} --output_root_path {args.output_root_path} --data_type {args.data_type} --answer_dir_name {args.revised_answers_dir_name} --answer_key {args.revised_answers_key} --rule_mode {args.rule_mode} --judge_mode {args.judge_mode} --generate_num 1", shell=True, check=True)
 
     with open(os.path.join(CONFIG_PATH, f"task.json"), "r") as fin:
@@ -123,8 +123,8 @@ if __name__ == "__main__":
             raise ValueError("Please set MEMORYBENCH_PATH to the local MemoryBench dataset path.")
         dataset = load_dataset(MEMORYBENCH_PATH, DATASET_NAME)
         train_dataset = dataset.map(convert_str_to_obj)["train"]
-        max_tokens_dict[DATASET_NAME] = item.get("max_tokens", 2048)
-        max_tokens_dict[DATASET_NAME] = max(2048, max_tokens_dict[DATASET_NAME])
+        max_tokens = item.get("max_tokens", item.get("max_output_len", 2048))
+        max_tokens_dict[DATASET_NAME] = max(2048, max_tokens if max_tokens is not None else 2048)
 
         for data in train_dataset:
             idx_to_question[f"{DATASET_NAME}_{data['test_idx']}"] = data["input_prompt"] if "input_prompt" in data else data["input_chat_messages"]
