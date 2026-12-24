@@ -39,6 +39,9 @@ def choose_primary_modes(cluster_to_ids, win_rate_path, win_rate_threshold):
     cluster_to_mode = {}
 
     for cluster_key in cluster_to_ids:
+        if cluster_key == "-1":
+            cluster_to_mode[cluster_key] = "init"
+            continue
         cluster_rates = win_rates.get(cluster_key, {})
         best_checkpoint = None
         best_win_rate = -1.0
@@ -65,6 +68,10 @@ def apply_reflective_selection(cluster_to_mode, novelty_path, novel_min_score):
     uno = copy.deepcopy(cluster_to_mode)
 
     for cluster_key in cluster_to_mode:
+        if cluster_key == "-1":
+            uno_single[cluster_key] = "init"
+            uno[cluster_key] = "init"
+            continue
         if cluster_key not in novelty_scores:
             raise ValueError(f"Missing novelty score for cluster {cluster_key} in {novelty_path}")
 

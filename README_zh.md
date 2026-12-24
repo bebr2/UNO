@@ -228,9 +228,11 @@ bash run.sh
 
 `run.sh` 会依次执行四个阶段：
 1. `main_init_test.py`：生成基座模型初始测试回答。
-2. `main.py`：规则蒸馏、候选改写与评分、双特征聚类、认知鸿沟打分、Expert LoRA 训练、模拟验证及主路径测试生成。
+2. `main.py`：规则蒸馏、候选改写与评分、双特征聚类、认知鸿沟打分、Expert LoRA 训练、模拟验证及主路径测试生成（测试路由默认传入 `unseen_threshold=1.2`，离群样本回退至基座模型）。
 3. `main_reverse_user.py`：训练 Critic LoRA 并生成 Reflective 路径测试回答。
 4. `aggregate_uno_outputs.py`：整合生成 `uno_single_test_results.json`、`uno_test_results.json` 与路径选择元数据 `uno_path_selection.json`。
+
+> **实现说明（科研便利性 vs. 最高效部署）：** 本仓库的 `main.py` 和 `main_reverse_user.py` 默认会先对全部簇分别训练 Expert LoRA 与 Critic LoRA，直到最后的 `aggregate_uno_outputs.py` 才依据 cognitive gap 与验证集胜率做路径选择。这一设计主要是为了科研复现与消融分析方便（如扫描阈值、对比 Primary/Reflective 路径及 UNO/UNO-Single 而无需重训），并非算力最省的最高效部署方案；实际部署时可严格按论文 Algorithm 1 对高 gap 簇（`min_novelty_score >= 0.45`）直接跳过 Expert 训练、对验证通过的 Primary 簇跳过 Critic 训练。
 
 如需快速冒烟检查环境（非论文复现）：
 

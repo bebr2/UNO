@@ -228,9 +228,11 @@ bash run.sh
 
 `run.sh` executes all four stages sequentially:
 1. `main_init_test.py` — generate base/init test responses.
-2. `main.py` — distill rules, generate & score revised answers, cluster logs, compute cognitive gaps, train Expert LoRAs, run simulated verification, and generate Primary-path test answers.
+2. `main.py` — distill rules, generate & score revised answers, cluster logs, compute cognitive gaps, train Expert LoRAs, run simulated verification, and generate Primary-path test answers (routing test queries with `unseen_threshold=1.2` so outliers fall back to the base model).
 3. `main_reverse_user.py` — train Critic LoRAs and generate Reflective-path test answers.
 4. `aggregate_uno_outputs.py` — combine Primary, Reflective, and init predictions into `uno_single_test_results.json`, `uno_test_results.json`, and `uno_path_selection.json`.
+
+> **Implementation Note (Research Convenience vs. Compute-Optimal Deployment):** In this release, `main.py` and `main_reverse_user.py` train Expert and Critic LoRAs across all clusters first and perform cognitive-gap / verifier path selection at the final `aggregate_uno_outputs.py` step. This deferred-selection design is intentional for research and ablation convenience (allowing threshold sweeps and Primary/Reflective/UNO-Single/UNO comparisons without retraining), rather than the most compute-efficient production schedule. In deployment, high-gap clusters (`min_novelty_score >= 0.45`) can directly skip Expert training and validated Primary clusters can skip Critic training following Algorithm 1 in the paper.
 
 For a fast environment smoke test (not a paper-result reproduction):
 

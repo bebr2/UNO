@@ -53,6 +53,8 @@ async def main():
     cluster_to_ids = {}
     for item in cluster_data:
         cluster_id = item["cluster_key"]
+        if cluster_id == "-1":
+            continue
         if cluster_id not in cluster_to_ids:
             cluster_to_ids[cluster_id] = []
         cluster_to_ids[cluster_id].append(item["id"])
@@ -91,7 +93,7 @@ async def main():
             for i in range(len(responses)):
                 responses[i]["rules"] = responses[i].pop("_raw_response").replace("</think>", "").replace("<think>", "").strip()
                 lang = "en"
-                if re.search(r"[\u4e00-\u9fa5]", item["q"]):
+                if re.search(r"[\u4e00-\u9fa5]", responses[i]["q"]):
                     lang = "zh"
                 responses[i]["prompt"] = get_suggestion_prompt(rules=responses[i]["rules"], lang=lang, old_answer=responses[i]["old_a"], q=responses[i]["q"], version="v2")
                 

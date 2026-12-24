@@ -229,17 +229,21 @@ if __name__ == "__main__":
             with open(os.path.join(OUTPUT_PATH, "cluster_log.txt"), "a", encoding="utf-8") as fout:
                 fout.write(f"Cluster {key} assigned to dataset {dataset_name} has {wrong_dataset_names.count(name)} wrong assigned questions from dataset {name}\n")
 
-    test_cluster_keys = clusterer.predict([it["q"] for it in test_set_qa])
+    test_cluster_keys = clusterer.predict([it["q"] for it in test_set_qa], unseen_threshold=1.2)
     wrong_count = 0
+    outlier_count = 0
     for i, it in enumerate(test_set_qa):
         assigned_cluster = test_cluster_keys[i]
+        if assigned_cluster == "-1":
+            outlier_count += 1
+            continue
         assigned_dataset = key_to_dataset_name[assigned_cluster]
         true_dataset = it["id"].split("_")[0]
         if not assigned_dataset in true_dataset:
             wrong_count += 1
-    print(f"For DATA_TYPE {DATA_TYPE}, test set wrong assigned questions: {wrong_count} out of {len(test_set_qa)}")
+    print(f"For DATA_TYPE {DATA_TYPE}, test set wrong assigned questions: {wrong_count} out of {len(test_set_qa)} (outliers: {outlier_count})")
     with open(os.path.join(OUTPUT_PATH, "cluster_log.txt"), "a", encoding="utf-8") as fout:
-        fout.write(f"For DATA_TYPE {DATA_TYPE}, test set wrong assigned questions: {wrong_count} out of {len(test_set_qa)}\n")
+        fout.write(f"For DATA_TYPE {DATA_TYPE}, test set wrong assigned questions: {wrong_count} out of {len(test_set_qa)} (outliers: {outlier_count})\n")
 
     subprocess.run(f"python hinfo.py {args.data_type} {args.output_root_path}", shell=True, check=True)
 
@@ -435,7 +439,7 @@ if __name__ == "__main__":
         json.dump(cluster_to_best_epoch_by_bleu, fout, ensure_ascii=False, indent=2)
 
     print("Start generating test answers...")
-    test_cluster_keys = clusterer.predict([it["q"] for it in test_set_qa])
+    test_cluster_keys = clusterer.predict([it["q"] for it in test_set_qa], unseen_threshold=1.2)
     if args.small_test:
         test_cluster_keys = test_cluster_keys[:10]
         test_set_qa = test_set_qa[:10]
@@ -444,7 +448,10 @@ if __name__ == "__main__":
         best_test_set_qa = test_set_qa.copy()
         for i, it in enumerate(test_set_qa):
             best_test_set_qa[i]["cluster_key"] = test_cluster_keys[i]
-            best_test_set_qa[i]["ckpt"] = cluster_list_to_ckpt[j][test_cluster_keys[i]]
+            if test_cluster_keys[i] == "-1":
+                best_test_set_qa[i]["ckpt"] = "init"
+            else:
+                best_test_set_qa[i]["ckpt"] = cluster_list_to_ckpt[j][test_cluster_keys[i]]
             if best_test_set_qa[i]["ckpt"] != "init":
                 best_test_set_qa[i]["ckpt"] = os.path.join(OUTPUT_PATH, args.train_output_dir, f"{test_set_qa[i]['cluster_key']}_{args.model}_sigmoid{sigmoid_weight}_sft{sft_weight}", cluster_list_to_ckpt[j][test_cluster_keys[i]])
 
